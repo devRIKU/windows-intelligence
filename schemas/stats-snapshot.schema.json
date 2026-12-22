@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "StatsSnapshot",
+  "description": "Strictly 8 honest counters for Chat Center's Stats tab (no fake kWh, hard $ cap, or TOP APPS).",
+  "type": "object",
+  "required": [
+    "est_reading_time_saved_sec",
+    "median_latency_ms",
+    "requests_cloud",
+    "requests_local",
+    "summaries_copied",
+    "summaries_opened",
+    "tokens_in",
+    "tokens_out"
+  ],
+  "properties": {
+    "est_reading_time_saved_sec": {
+      "description": "Counted ONLY when a summary is actually opened or copied.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "median_latency_ms": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "requests_cloud": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "requests_local": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "summaries_copied": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "summaries_opened": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "tokens_in": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "tokens_out": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    }
+  }
+}

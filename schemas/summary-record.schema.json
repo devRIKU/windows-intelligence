@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SummaryRecord",
+  "type": "object",
+  "required": [
+    "body_md",
+    "generated_at_unix",
+    "id",
+    "kind",
+    "route",
+    "source_label",
+    "title",
+    "words_input",
+    "words_output"
+  ],
+  "properties": {
+    "body_md": {
+      "type": "string"
+    },
+    "copied_at_unix": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int64"
+    },
+    "generated_at_unix": {
+      "type": "integer",
+      "format": "int64"
+    },
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/definitions/SummaryKind"
+    },
+    "opened_at_unix": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int64"
+    },
+    "route": {
+      "type": "string"
+    },
+    "source_label": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "words_input": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "words_output": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    }
+  },
+  "definitions": {
+    "SummaryKind": {
+      "description": "v1 keeps strictly 3 summary kinds (weekly & notification digests deferred).",
+      "type": "string",
+      "enum": [
+        "daily_digest",
+        "file_or_selection",
+        "thread"
+      ]
+    }
+  }
+}

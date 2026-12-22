@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ControlCenterState",
+  "description": "Complete payload driving the minimalist `360 x ~400` Control Center flyout.",
+  "type": "object",
+  "required": [
+    "compute",
+    "hotkey_conflicts",
+    "status",
+    "toggles"
+  ],
+  "properties": {
+    "active_app": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ActiveAppInfo"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "compute": {
+      "$ref": "#/definitions/ComputeStatus"
+    },
+    "hotkey_conflicts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "last_clipboard": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ClipboardPreview"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "$ref": "#/definitions/SystemStatus"
+    },
+    "toggles": {
+      "$ref": "#/definitions/AmbientToggles"
+    }
+  },
+  "definitions": {
+    "ActiveAppInfo": {
+      "type": "object",
+      "required": [
+        "process_name",
+        "protected_default",
+        "rule"
+      ],
+      "properties": {
+        "process_name": {
+          "type": "string"
+        },
+        "protected_default": {
+          "type": "boolean"
+        },
+        "rule": {
+          "$ref": "#/definitions/AppRuleMode"
+        }
+      }
+    },
+    "AmbientToggles": {
+      "type": "object",
+      "required": [
+        "auto_summarize",
+        "clipboard_assist",
+        "cloud_allowed",
+        "explorer_menu",
+        "low_ram_ui_mode"
+      ],
+      "properties": {
+        "auto_summarize": {
+          "type": "boolean"
+        },
+        "clipboard_assist": {
+          "type": "boolean"
+        },
+        "cloud_allowed": {
+          "type": "boolean"
+        },
+        "explorer_menu": {
+          "type": "boolean"
+        },
+        "low_ram_ui_mode": {
+          "description": "Warm resident UI by default; opt-in Low-RAM mode trades ~1s cold launch for 0 MB idle UI.",
+          "type": "boolean"
+        }
+      }
+    },
+    "AppRuleMode": {
+      "type": "string",
+      "enum": [
+        "on",
+        "ask",
+        "off"
+      ]
+    },
+    "ClipboardPreview": {
+      "type": "object",
+      "required": [
+        "captured_at_unix",
+        "kind",
+        "preview_text"
+      ],
+      "properties": {
+        "captured_at_unix": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "preview_text": {
+          "type": "string"
+        }
+      }
+    },
+    "ComputeStatus": {
+      "type": "object",
+      "required": [
+        "loaded",
+        "route_label"
+      ],
+      "properties": {
+        "loaded": {
+          "type": "boolean"
+        },
+        "model_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resident_mib": {
+          "description": "Honest runtime memory in MiB (`None` when unloaded; never fabricate placeholder numbers).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "route_label": {
+          "type": "string"
+        }
+      }
+    },
+    "SystemStatus": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "working",
+        "local_only",
+        "paused"
+      ]
+    }
+  }
+}
