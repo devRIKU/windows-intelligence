@@ -25,17 +25,31 @@ pub mod error_codes {
     pub const UNAUTHORIZED_PEER: i32 = -32005;
 }
 
-/// Canonical IPC method names shared between `wi-daemon` and `WiShellUi`.
+/// Canonical IPC method names shared between `wi-daemon` and the UI shell.
 pub mod methods {
     pub const GET_STATE: &str = "control.get_state";
     pub const SET_TOGGLE: &str = "control.set_toggle";
     pub const SET_PAUSED: &str = "control.set_paused";
     pub const SET_APP_RULE: &str = "control.set_app_rule";
+    pub const LIST_APP_RULES: &str = "control.list_app_rules";
     pub const ASK_QUICK: &str = "ai.ask_quick";
+    pub const PROBE_LOCAL_AI: &str = "ai.probe_local";
+    pub const CLIPBOARD_ACTION: &str = "clipboard.action";
+    pub const FILE_SUMMARIZE: &str = "file.summarize";
+    pub const CHAT_LIST: &str = "chat.list";
+    pub const CHAT_SEND: &str = "chat.send";
+    pub const CHAT_CLEAR: &str = "chat.clear";
     pub const LIST_SUMMARIES: &str = "summaries.list";
     pub const MARK_SUMMARY_OPENED: &str = "summaries.mark_opened";
+    pub const MARK_SUMMARY_COPIED: &str = "summaries.mark_copied";
+    pub const DELETE_SUMMARY: &str = "summaries.delete";
+    pub const GENERATE_DIGEST: &str = "summaries.generate_digest";
     pub const GET_STATS: &str = "stats.get";
     pub const RESET_STATS: &str = "stats.reset";
+    pub const GET_SETTINGS: &str = "settings.get";
+    pub const UPDATE_SETTINGS: &str = "settings.update";
+    pub const LIST_ACTIVITY: &str = "activity.list";
+    pub const DELETE_ALL_DATA: &str = "data.delete_all";
     pub const EXPLORER_INVOKE: &str = "explorer.invoke";
 }
 

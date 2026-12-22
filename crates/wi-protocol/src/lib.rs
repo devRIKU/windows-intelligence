@@ -10,9 +10,10 @@ pub use rpc::{
     JsonRpcResponse, RequestId, JSONRPC_VERSION, MAX_FRAME_BYTES,
 };
 pub use types::{
-    ActiveAppInfo, AmbientToggles, AppRuleMode, ChatMessage, ChatRole, ClipboardPreview,
-    ComputeStatus, ControlCenterState, ExplorerInvokeParams, ExplorerVerb, StatsSnapshot,
-    StatsWindow, SummaryKind, SummaryRecord, SystemStatus,
+    ActiveAppInfo, ActivityEntry, AmbientToggles, AppRuleMode, ChatMessage, ChatRole,
+    ClipboardPreview, CloudProvider, ComputeStatus, ControlCenterState, ExplorerInvokeParams,
+    ExplorerVerb, SettingsView, StatsSnapshot, StatsWindow, SummaryKind, SummaryRecord,
+    SystemStatus,
 };
 
 #[cfg(test)]

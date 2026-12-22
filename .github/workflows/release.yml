@@ -48,7 +48,7 @@ jobs:
           $src = "target/${{ matrix.target }}/release/wi-daemon.exe"
           $dst = "dist/wi-daemon-${{ matrix.target }}.exe"
           Copy-Item -Path $src -Destination $dst -Force
-          & $dst
+          & $dst --smoke-test
           Get-FileHash -Algorithm SHA256 $dst
       - uses: actions/upload-artifact@v4
         with:

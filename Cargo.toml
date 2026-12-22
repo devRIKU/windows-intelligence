@@ -9,10 +9,10 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-rust-version = "1.80"
+rust-version = "1.92"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -21,6 +21,7 @@ schemars = "0.8"
 thiserror = "2"
 regex = "1"
 blake3 = "1"
+ureq = { version = "3", default-features = false, features = ["native-tls", "json", "gzip"] }
 wi-protocol = { path = "crates/wi-protocol" }
 wi-privacy = { path = "crates/wi-privacy" }
 wi-store = { path = "crates/wi-store" }

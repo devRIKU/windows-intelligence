@@ -1,8 +1,10 @@
-//! Encrypted vault contract, DDL migrations, and honest 8-counter stats store.
+//! Encrypted vault contract, DDL migrations, honest 8-counter stats store, and persistent FileStore.
 
+pub mod file_store;
 pub mod schema;
 pub mod store;
 
+pub use file_store::FileStore;
 pub use schema::{CHECKPOINT_TRUNCATE_SQL, INIT_PRAGMAS_SQL, MIGRATION_001_SQL};
 pub use store::{estimate_reading_time_saved_sec, MemoryStore, StoreError, VaultStore};
 
@@ -72,5 +74,40 @@ mod tests {
         assert_eq!(snap.tokens_in, 520);
         assert_eq!(snap.tokens_out, 170);
         assert_eq!(snap.median_latency_ms, 400);
+    }
+
+    #[test]
+    fn file_store_persists_and_wipes_cleanly() {
+        let path = std::env::temp_dir().join(format!(
+            "wi-store-test-{}.json",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        {
+            let mut store = FileStore::open(&path).unwrap();
+            store.record_request(false, 42, 18, 12).unwrap();
+            store
+                .put_summary(SummaryRecord {
+                    id: "s1".to_owned(),
+                    kind: SummaryKind::Thread,
+                    title: "T".to_owned(),
+                    body_md: "B".to_owned(),
+                    source_label: "local".to_owned(),
+                    route: "local-t0".to_owned(),
+                    words_input: 100,
+                    words_output: 20,
+                    opened_at_unix: None,
+                    copied_at_unix: None,
+                    generated_at_unix: 10,
+                })
+                .unwrap();
+        }
+        let mut reopened = FileStore::open(&path).unwrap();
+        assert_eq!(reopened.list_summaries(None).unwrap().len(), 1);
+        assert_eq!(reopened.stats_snapshot().unwrap().tokens_in, 42);
+        reopened.delete_all_data().unwrap();
+        assert!(!path.exists());
     }
 }

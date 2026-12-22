@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none';">
+<title>Windows Intelligence</title>
+<style>
+  :root {
+    --bg: rgba(26, 26, 29, 0.90);
+    --bg-solid: #1b1b1e;
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-hover: rgba(255, 255, 255, 0.09);
+    --surface-active: rgba(255, 255, 255, 0.13);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f5f5f7;
+    --text-2: #b4b4bc;
+    --text-3: #84848e;
+    --accent: #60cdff;
+    --accent-bg: rgba(96, 205, 255, 0.16);
+    --local: #6ccb97;
+    --local-bg: rgba(108, 203, 151, 0.14);
+    --warn: #e3b341;
+    --warn-bg: rgba(227, 179, 65, 0.14);
+    --danger: #f27474;
+    --danger-bg: rgba(242, 116, 116, 0.14);
+    --radius-lg: 12px;
+    --radius: 8px;
+    --radius-sm: 6px;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--border);
+    background: radial-gradient(circle at 85% 0%, rgba(96,205,255,0.045), transparent 45%), var(--bg);
+  }
+
+  /* Custom Drag Header (Control Center & Pill) */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 8px;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    cursor: default;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--local);
+    flex-shrink: 0;
+  }
+  .dot.ready { background: var(--accent); }
+  .dot.paused { background: var(--text-3); }
+
+  .icon-row { display: flex; align-items: center; gap: 4px; }
+  .icon-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-2);
+    height: 28px;
+    min-width: 28px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 100ms ease, color 100ms ease;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .icon-btn.active { background: var(--surface-active); color: var(--text); border-color: var(--border); }
+  .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); }
+
+  /* Scroll body */
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .scroll::-webkit-scrollbar { width: 6px; }
+  .scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+
+  .compute-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .compute-meta { display: flex; flex-direction: column; min-width: 0; }
+  .compute-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .compute-sub { font-size: 11px; font-family: var(--mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toggle-tile {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 10px 11px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background 100ms ease, border-color 100ms ease;
+    font-family: var(--font);
+  }
+  .toggle-tile:hover { background: var(--surface-hover); }
+  .toggle-tile.on {
+    background: var(--accent-bg);
+    border-color: rgba(96, 205, 255, 0.38);
+  }
+  .toggle-tile.on.local-accent {
+    background: var(--local-bg);
+    border-color: rgba(108, 203, 151, 0.38);
+  }
+  .toggle-title { font-size: 12.5px; font-weight: 600; }
+  .toggle-sub { font-size: 11px; color: var(--text-2); }
+
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 6px;
+  }
+
+  .clip-preview {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 8px;
+    user-select: text;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip, .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 100ms ease, border-color 100ms ease;
+  }
+  .chip:hover, .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn.primary {
+    background: var(--accent);
+    color: #09131a;
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--danger); border-color: rgba(242,116,116,0.32); }
+  .btn.danger:hover { background: var(--danger-bg); }
+  .chip.active { background: var(--accent-bg); border-color: rgba(96,205,255,0.45); color: var(--text); }
+
+  .notice {
+    font-size: 11.5px;
+    color: var(--local);
+    background: var(--local-bg);
+    border: 1px solid rgba(108,203,151,0.28);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    display: none;
+  }
+  .notice.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(227,179,65,0.3); }
+  .notice.show { display: block; }
+
+  .footer-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .hint-bar {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    color: var(--text-3);
+    text-align: center;
+    padding: 0 12px 10px;
+  }
+
+  /* Tabs (Chat Center) */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .seg { display: inline-flex; background: rgba(255,255,255,0.04); padding: 3px; border-radius: var(--radius); border: 1px solid var(--border); gap: 2px; }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 100ms ease, color 100ms ease;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--surface-active); color: var(--text); font-weight: 600; }
+
+  /* Chat messages */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    user-select: text;
+  }
+  .msg.user { background: rgba(96,205,255,0.08); border-color: rgba(96,205,255,0.22); }
+  .msg-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+  .msg-role { font-weight: 600; color: var(--text-2); }
+  .msg-body { font-size: 13px; line-height: 1.5; color: var(--text); word-wrap: break-word; }
+  .msg-body p { margin: 0 0 6px; }
+  .msg-body p:last-child { margin-bottom: 0; }
+  .msg-body ul { margin: 4px 0 4px 18px; }
+  .msg-body li { margin-bottom: 3px; }
+  .msg-body code { font-family: var(--mono); font-size: 11.5px; background: rgba(0,0,0,0.35); padding: 1px 5px; border-radius: 4px; }
+  .msg-body pre { font-family: var(--mono); font-size: 11.5px; background: rgba(0,0,0,0.42); padding: 9px; border-radius: 6px; overflow-x: auto; margin: 6px 0; border: 1px solid var(--border); }
+  .msg-body pre code { background: transparent; padding: 0; }
+  .msg-body a { color: var(--accent); text-decoration: none; }
+  .msg-body a:hover { text-decoration: underline; }
+
+  .composer {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  textarea, input[type="text"], input[type="password"], select {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.28);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-family: var(--font);
+    font-size: 12.5px;
+    outline: none;
+    user-select: text;
+  }
+  textarea:focus, input:focus, select:focus { border-color: rgba(96,205,255,0.55); }
+  textarea { resize: none; min-height: 44px; max-height: 110px; }
+  .composer-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+  /* Stats KPIs */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 10px;
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .kpi-label { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+  .bar-track { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 8px 0 6px; }
+  .bar-fill { height: 100%; background: var(--local); transition: width 180ms ease; }
+  .kv-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .kv-row:last-child { border-bottom: 0; }
+  .kv-val { font-family: var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  /* Settings */
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+  .inline-row { display: flex; gap: 6px; align-items: center; }
+
+  .summary-card { border-bottom: 1px solid var(--border); padding: 10px 0; }
+  .summary-card:last-child { border-bottom: 0; }
+  .summary-title { font-weight: 600; font-size: 13px; }
+  .summary-meta { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); margin: 2px 0 6px; }
+  .summary-body { font-size: 12.5px; color: var(--text-2); margin-bottom: 8px; user-select: text; }
+
+  .empty { text-align: center; padding: 28px 16px; color: var(--text-3); font-size: 12.5px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--text-3); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app" id="root"></div>
+
+<script>
+(() => {
+  const mode = (window.__WI_MODE || (location.hash || "#control").slice(1));
+  let rpcId = 1;
+  const pending = new Map();
+  let appState = null;
+  let settings = null;
+  let activeTab = "chat";
+  let summaryFilter = "all";
+  let attachClipboard = true;
+  let contextSummary = null;
+  let deleteConfirm = false;
+
+  function ipcSend(msg) {
+    window.ipc.postMessage(JSON.stringify(msg));
+  }
+
+  function rpc(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = rpcId++;
+      pending.set(id, { resolve, reject });
+      ipcSend({ kind: "rpc", req: { jsonrpc: "2.0", id, method, params } });
+    });
+  }
+
+  function hostCmd(cmd, payload = {}) {
+    ipcSend({ kind: "host", cmd, ...payload });
+  }
+
+  window.__WI_RECEIVE = (msg) => {
+    if (msg.kind === "rpc_response") {
+      const resp = msg.resp;
+      const entry = pending.get(resp.id);
+      if (entry) {
+        pending.delete(resp.id);
+        if (resp.error) entry.reject(new Error(resp.error.message || "RPC error"));
+        else entry.resolve(resp.result);
+      }
+    } else if (msg.kind === "event") {
+      if (msg.name === "state_changed") {
+        appState = msg.data;
+        if (mode === "control") renderControl();
+      } else if (msg.name === "switch_tab") {
+        activeTab = msg.data;
+        if (mode === "chat") renderChatShell();
+      } else if (msg.name === "file_summarized") {
+        if (mode === "chat") {
+          activeTab = "summaries";
+          renderChatShell();
+        }
+      } else if (msg.name === "toast") {
+        showNotice(msg.data.text, msg.data.warn);
+      }
+    }
+  };
+
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function safeMd(raw) {
+    let s = esc(raw);
+    const codeBlocks = [];
+    s = s.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, (_, code) => {
+      const idx = codeBlocks.push(`<pre><code>${code}</code></pre>`) - 1;
+      return `@@CB${idx}@@`;
+    });
+    s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/_([^_\n]+)_/g, "<em>$1</em>");
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" data-ext="$2">$1</a>');
+    const lines = s.split("\n");
+    let out = [];
+    let inList = false;
+    for (const line of lines) {
+      if (/^\s*[-*]\s+/.test(line)) {
+        if (!inList) { out.push("<ul>"); inList = true; }
+        out.push(`<li>${line.replace(/^\s*[-*]\s+/, "")}</li>`);
+      } else {
+        if (inList) { out.push("</ul>"); inList = false; }
+        if (line.trim()) out.push(`<p>${line}</p>`);
+      }
+    }
+    if (inList) out.push("</ul>");
+    let html = out.join("");
+    codeBlocks.forEach((blk, idx) => { html = html.replace(`@@CB${idx}@@`, blk); });
+    return html;
+  }
+
+  function showNotice(text, warn = false) {
+    const el = document.getElementById("notice");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "notice show" + (warn ? " warn" : "");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = "notice"; }, 3500);
+  }
+
+  function statusMeta(st) {
+    if (st === "paused") return { cls: "paused", label: "Paused" };
+    if (st === "ready") return { cls: "ready", label: "Cloud Allowed" };
+    return { cls: "", label: "Local Only" };
+  }
+
+  function fmtSec(sec) {
+    if (sec < 60) return `${sec}s`;
+    const m = Math.floor(sec / 60);
+    if (m < 60) return `${m}m`;
+    const h = Math.floor(m / 60);
+    return `${h}h ${m % 60}m`;
+  }
+
+  /* ===================== CONTROL CENTER ===================== */
+  async function renderControl() {
+    if (!appState) appState = await rpc("control.get_state");
+    const sm = statusMeta(appState.status);
+    const t = appState.toggles;
+    const c = appState.compute;
+    const clip = appState.last_clipboard;
+    const modelLine = c.model_id ? `${c.model_id}` : "Tier 0 ready · Zero network";
+    const clipActions = [];
+    if (clip) {
+      if (clip.kind === "Json") {
+        clipActions.push(["format_json", "Format JSON"], ["minify_json", "Minify"]);
+      } else if (clip.kind === "UrlWithTrackers") {
+        clipActions.push(["strip_trackers", "Strip Trackers"]);
+      } else if (clip.kind === "StackTrace") {
+        clipActions.push(["summarize", "Explain & Save"]);
+      }
+      clipActions.push(["summarize", "Summarize"], ["redact_secrets", "Redact Copy"]);
+    }
+
+    const root = document.getElementById("root");
+    root.innerHTML = `
+      <div class="titlebar" id="drag-bar">
+        <div class="status-pill"><span class="dot ${sm.cls}"></span><span>${sm.label}</span></div>
+        <div class="icon-row">
+          <button class="icon-btn ${appState.status === "paused" ? "active" : ""}" id="btn-pause" title="Pause AI & clear volatile clipboard">${appState.status === "paused" ? "Resume" : "Pause"}</button>
+          <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
+          <button class="icon-btn" id="btn-hide" title="Hide to tray">×</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="notice" id="notice"></div>
+        ${appState.hotkey_conflicts.length ? `<div class="notice warn show">Hotkey conflict: ${esc(appState.hotkey_conflicts.join(", "))}</div>` : ""}
+
+        <div class="card compute-strip">
+          <div class="compute-meta">
+            <div class="compute-title">${esc(c.route_label)}</div>
+            <div class="compute-sub">${esc(modelLine)}${c.resident_mib ? ` · ${c.resident_mib} MiB` : ""}</div>
+          </div>
+          <button class="btn" id="btn-probe">Scan Ollama</button>
+        </div>
+
+        <div class="grid-2">
+          <button class="toggle-tile ${t.clipboard_assist ? "on" : ""}" data-toggle="clipboard_assist">
+            <span class="toggle-title">Clipboard</span>
+            <span class="toggle-sub">${t.clipboard_assist ? "Silent assist on" : "Paused"}</span>
+          </button>
+          <button class="toggle-tile ${t.explorer_menu ? "on" : ""}" data-toggle="explorer_menu">
+            <span class="toggle-title">File Actions</span>
+            <span class="toggle-sub">${t.explorer_menu ? "Enabled" : "Off"}</span>
+          </button>
+          <button class="toggle-tile ${t.auto_summarize ? "on" : ""}" data-toggle="auto_summarize">
+            <span class="toggle-title">Auto-Digest</span>
+            <span class="toggle-sub">${t.auto_summarize ? "On idle" : "Manual only"}</span>
+          </button>
+          <button class="toggle-tile ${t.cloud_allowed ? "on" : "on local-accent"}" data-toggle="cloud_allowed">
+            <span class="toggle-title">${t.cloud_allowed ? "Cloud Allowed" : "Local Lock"}</span>
+            <span class="toggle-sub">${t.cloud_allowed ? "BYOK opt-in" : "Outbound blocked"}</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Last Safe Clipboard ${clip ? `· ${esc(clip.kind)}` : ""}</div>
+          ${clip ? `
+            <div class="clip-preview">${esc(clip.preview_text)}</div>
+            <div class="chip-row">
+              ${clipActions.slice(0, 4).map(([a, l]) => `<button class="chip" data-clip="${a}">${l}</button>`).join("")}
+            </div>
+          ` : `<div class="muted" style="font-size:12px;">Copy text or JSON to run silent local actions. Secrets are auto-dropped.</div>`}
+        </div>
+
+        <div class="grid-2">
+          <button class="btn" id="btn-pill">Quick Pill</button>
+          <button class="btn" id="btn-file">Summarize File</button>
+        </div>
+      </div>
+      <div class="footer-actions">
+        <button class="btn primary" id="btn-chat">Chat Center</button>
+        <button class="btn" id="btn-summaries">Summaries</button>
+      </div>
+      <div class="hint-bar">Win+Alt+Space Pill · Win+Shift+C Chat · Win+Shift+I Control</div>
+    `;
+
+    document.getElementById("drag-bar").onmousedown = (e) => {
+      if (e.target.closest("button")) return;
+      hostCmd("drag_window");
+    };
+    document.getElementById("btn-hide").onclick = () => hostCmd("hide_window");
+    document.getElementById("btn-pause").onclick = async () => {
+      appState = await rpc("control.set_paused", { paused: appState.status !== "paused" });
+      renderControl();
+    };
+    document.getElementById("btn-settings").onclick = () => hostCmd("open_chat", { tab: "settings" });
+    document.getElementById("btn-chat").onclick = () => hostCmd("open_chat", { tab: "chat" });
+    document.getElementById("btn-summaries").onclick = () => hostCmd("open_chat", { tab: "summaries" });
+    document.getElementById("btn-pill").onclick = () => hostCmd("open_pill");
+    document.getElementById("btn-file").onclick = () => hostCmd("pick_file_summarize");
+    document.getElementById("btn-probe").onclick = async () => {
+      const res = await rpc("ai.probe_local");
+      appState = res.state;
+      renderControl();
+      showNotice(res.reachable ? `Ollama ready (${res.models.length} model(s))` : "Ollama not detected on 127.0.0.1:11434", !res.reachable);
+    };
+    root.querySelectorAll("[data-toggle]").forEach((el) => {
+      el.onclick = async () => {
+        const key = el.dataset.toggle;
+        appState = await rpc("control.set_toggle", { key, value: !appState.toggles[key] });
+        renderControl();
+      };
+    });
+    root.querySelectorAll("[data-clip]").forEach((el) => {
+      el.onclick = async () => {
+        try {
+          const res = await rpc("clipboard.action", { action: el.dataset.clip });
+          if (res.copy && res.text) hostCmd("set_clipboard", { text: res.text });
+          showNotice(res.notice || "Done");
+        } catch (err) {
+          showNotice(err.message, true);
+        }
+      };
+    });
+  }
+
+  /* ===================== CHAT CENTER ===================== */
+  async function renderChatShell() {
+    if (!appState) appState = await rpc("control.get_state");
+    const root = document.getElementById("root");
+    root.innerHTML = `
+      <div class="tabs">
+        <div class="seg">
+          <button data-tab="chat" class="${activeTab === "chat" ? "active" : ""}">Chat</button>
+          <button data-tab="summaries" class="${activeTab === "summaries" ? "active" : ""}">Summaries</button>
+          <button data-tab="stats" class="${activeTab === "stats" ? "active" : ""}">Stats</button>
+          <button data-tab="settings" class="${activeTab === "settings" ? "active" : ""}">Settings</button>
+        </div>
+        <div class="icon-row">
+          <button class="btn" id="cc-file">Summarize File</button>
+        </div>
+      </div>
+      <div class="notice" style="margin:8px 12px 0;" id="notice"></div>
+      <div id="tab-body" style="display:flex;flex-direction:column;flex:1;min-height:0;"></div>
+    `;
+    root.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.onclick = () => { activeTab = btn.dataset.tab; renderChatShell(); };
+    });
+    document.getElementById("cc-file").onclick = () => hostCmd("pick_file_summarize");
+
+    if (activeTab === "chat") await renderChatTab();
+    else if (activeTab === "summaries") await renderSummariesTab();
+    else if (activeTab === "stats") await renderStatsTab();
+    else await renderSettingsTab();
+  }
+
+  async function renderChatTab() {
+    const msgs = await rpc("chat.list");
+    const body = document.getElementById("tab-body");
+    const routeBadge = appState.status === "ready" ? "Cloud BYOK allowed" : "Local Only";
+    body.innerHTML = `
+      <div class="scroll" id="chat-scroll">
+        ${msgs.length === 0 ? `<div class="empty">Ask anything, summarize copied text, or drop a file.<br><br><span class="mono">Offline Tier 0 works immediately · Ollama & BYOK in Settings.</span></div>` :
+          msgs.map((m) => `
+            <div class="msg ${m.role === "user" ? "user" : ""}">
+              <div class="msg-head">
+                <span class="msg-role">${m.role === "user" ? "You" : "Intelligence"}</span>
+                <span class="mono">${esc(m.route)}${m.latency_ms != null ? ` · ${m.latency_ms}ms` : ""}</span>
+              </div>
+              <div class="msg-body">${safeMd(m.content_md)}</div>
+            </div>
+          `).join("")}
+      </div>
+      <div class="composer">
+        <div class="chip-row">
+          ${contextSummary ? `<button class="chip active" id="rm-ctx">Context: ${esc(contextSummary.title)} ×</button>` : ""}
+          ${appState.last_clipboard && !contextSummary ? `<button class="chip ${attachClipboard ? "active" : ""}" id="tgl-clip">${attachClipboard ? "✓" : "+"} Clipboard context</button>` : ""}
+        </div>
+        <textarea id="chat-input" placeholder="Ask, summarize, format JSON, strip trackers... (Enter to send)"></textarea>
+        <div class="composer-bar">
+          <span class="mono muted" style="font-size:11px;">${routeBadge}</span>
+          <div class="inline-row">
+            <button class="btn" id="chat-clear">Clear</button>
+            <button class="btn primary" id="chat-send">Send</button>
+          </div>
+        </div>
+      </div>
+    `;
+    const sc = document.getElementById("chat-scroll");
+    sc.scrollTop = sc.scrollHeight;
+    const inp = document.getElementById("chat-input");
+    const rmCtx = document.getElementById("rm-ctx");
+    if (rmCtx) rmCtx.onclick = () => { contextSummary = null; renderChatTab(); };
+    const tglClip = document.getElementById("tgl-clip");
+    if (tglClip) tglClip.onclick = () => { attachClipboard = !attachClipboard; renderChatTab(); };
+
+    async function send() {
+      const prompt = inp.value.trim();
+      if (!prompt) return;
+      const sendBtn = document.getElementById("chat-send");
+      sendBtn.disabled = true;
+      sendBtn.textContent = "…";
+      try {
+        await rpc("chat.send", {
+          prompt,
+          attach_clipboard: !contextSummary && attachClipboard && !!appState.last_clipboard,
+          context_summary_id: contextSummary ? contextSummary.id : null,
+        });
+        contextSummary = null;
+        await renderChatTab();
+      } catch (err) {
+        showNotice(err.message, true);
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send";
+      }
+    }
+    document.getElementById("chat-send").onclick = send;
+    document.getElementById("chat-clear").onclick = async () => { await rpc("chat.clear"); renderChatTab(); };
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+    inp.focus();
+  }
+
+  async function renderSummariesTab() {
+    const kindParam = summaryFilter === "all" ? null : summaryFilter;
+    const list = await rpc("summaries.list", { kind: kindParam });
+    const body = document.getElementById("tab-body");
+    body.innerHTML = `
+      <div class="scroll">
+        <div class="inline-row" style="justify-content:space-between;">
+          <div class="chip-row">
+            ${[["all","All"],["daily_digest","Daily"],["file_or_selection","Files"],["thread","Threads"]].map(([k,l]) => `<button class="chip ${summaryFilter === k ? "active" : ""}" data-filter="${k}">${l}</button>`).join("")}
+          </div>
+          <button class="btn" id="btn-digest">Generate Digest</button>
+        </div>
+        <div class="card">
+          ${list.length === 0 ? `<div class="empty">No summaries yet. Use <strong>Summarize File</strong>, copy text, or click <strong>Generate Digest</strong>.</div>` :
+            list.map((s) => `
+              <div class="summary-card">
+                <div class="summary-title">${esc(s.title)}</div>
+                <div class="summary-meta">${esc(s.source_label)} · ${esc(s.route)} · ${s.words_input}→${s.words_output} words${s.opened_at_unix ? " · opened" : ""}</div>
+                <div class="summary-body">${safeMd(s.body_md)}</div>
+                <div class="chip-row">
+                  <button class="chip" data-open="${esc(s.id)}">Mark Read</button>
+                  <button class="chip" data-copy="${esc(s.id)}">Copy</button>
+                  <button class="chip" data-ask="${esc(s.id)}">Continue in Chat →</button>
+                  <button class="chip" data-del="${esc(s.id)}">Delete</button>
+                </div>
+              </div>
+            `).join("")}
+        </div>
+      </div>
+    `;
+    body.querySelectorAll("[data-filter]").forEach((b) => {
+      b.onclick = () => { summaryFilter = b.dataset.filter; renderSummariesTab(); };
+    });
+    document.getElementById("btn-digest").onclick = async () => {
+      await rpc("summaries.generate_digest");
+      showNotice("Daily Digest generated.");
+      renderSummariesTab();
+    };
+    body.querySelectorAll("[data-open]").forEach((b) => {
+      b.onclick = async () => { await rpc("summaries.mark_opened", { id: b.dataset.open }); showNotice("Marked opened (reading time updated)."); renderSummariesTab(); };
+    });
+    body.querySelectorAll("[data-copy]").forEach((b) => {
+      b.onclick = async () => {
+        const rec = await rpc("summaries.mark_copied", { id: b.dataset.copy });
+        hostCmd("set_clipboard", { text: rec.body_md });
+        showNotice("Summary copied.");
+        renderSummariesTab();
+      };
+    });
+    body.querySelectorAll("[data-ask]").forEach((b) => {
+      b.onclick = () => {
+        const found = list.find((x) => x.id === b.dataset.ask);
+        if (found) { contextSummary = { id: found.id, title: found.title }; activeTab = "chat"; renderChatShell(); }
+      };
+    });
+    body.querySelectorAll("[data-del]").forEach((b) => {
+      b.onclick = async () => { await rpc("summaries.delete", { id: b.dataset.del }); renderSummariesTab(); };
+    });
+  }
+
+  async function renderStatsTab() {
+    const s = await rpc("stats.get");
+    const total = s.requests_local + s.requests_cloud;
+    const localPct = total === 0 ? 100 : Math.round((s.requests_local / total) * 100);
+    const body = document.getElementById("tab-body");
+    body.innerHTML = `
+      <div class="scroll">
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-val">${fmtSec(s.est_reading_time_saved_sec)}</div><div class="kpi-label">est. reading saved</div></div>
+          <div class="kpi"><div class="kpi-val">${localPct}%</div><div class="kpi-label">local runs</div></div>
+          <div class="kpi"><div class="kpi-val">${s.median_latency_ms}ms</div><div class="kpi-label">median latency</div></div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Request Split · ${total} total</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${localPct}%"></div></div>
+          <div class="kv-row"><span>Local requests</span><span class="kv-val">${s.requests_local}</span></div>
+          <div class="kv-row"><span>Cloud BYOK requests</span><span class="kv-val">${s.requests_cloud}</span></div>
+          <div class="kv-row"><span>Tokens in / out</span><span class="kv-val">${s.tokens_in} / ${s.tokens_out}</span></div>
+          <div class="kv-row"><span>Summaries opened</span><span class="kv-val">${s.summaries_opened}</span></div>
+          <div class="kv-row"><span>Summaries copied</span><span class="kv-val">${s.summaries_copied}</span></div>
+        </div>
+        <div class="muted" style="font-size:11.5px;">Reading time estimate counts <strong>only</strong> summaries you actually open or copy: <span class="mono">min(180s, max(0, (words_in − words_out) / 220 × 60))</span>. Zero app profiling, zero fake kWh, zero telemetry.</div>
+        <div><button class="btn danger" id="btn-reset-stats">Reset Stats</button></div>
+      </div>
+    `;
+    document.getElementById("btn-reset-stats").onclick = async () => { await rpc("stats.reset"); showNotice("Stats reset."); renderStatsTab(); };
+  }
+
+  async function renderSettingsTab() {
+    settings = await rpc("settings.get");
+    const activity = await rpc("activity.list");
+    const rules = await rpc("control.list_app_rules");
+    const body = document.getElementById("tab-body");
+    body.innerHTML = `
+      <div class="scroll">
+        <div class="card">
+          <div class="eyebrow">Local Ollama / Sidecar (Loopback Only)</div>
+          <div class="field">
+            <label>Loopback URL</label>
+            <div class="inline-row">
+              <input type="text" id="s-ollama-url" value="${esc(settings.ollama_url)}">
+              <button class="btn" id="s-probe">Detect</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Model (leave blank for Tier 0 zero-LLM mode)</label>
+            <input type="text" id="s-ollama-model" list="ollama-list" value="${esc(settings.ollama_model)}" placeholder="e.g. llama3.2:3b or qwen2.5:3b">
+            <datalist id="ollama-list">${settings.ollama_models_detected.map((m) => `<option value="${esc(m)}">`).join("")}</datalist>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Cloud BYOK (Blocked While Local Lock Is On)</div>
+          <div class="field">
+            <label>Provider</label>
+            <select id="s-cloud-provider">
+              <option value="open_ai_compatible" ${settings.cloud_provider === "open_ai_compatible" ? "selected" : ""}>OpenAI-Compatible</option>
+              <option value="anthropic" ${settings.cloud_provider === "anthropic" ? "selected" : ""}>Anthropic</option>
+            </select>
+          </div>
+          <div class="field"><label>Base URL</label><input type="text" id="s-cloud-url" value="${esc(settings.cloud_base_url)}"></div>
+          <div class="field"><label>Model</label><input type="text" id="s-cloud-model" value="${esc(settings.cloud_model)}"></div>
+          <div class="field">
+            <label>API Key ${settings.cloud_api_key_set ? "(stored — enter to replace)" : "(not set)"}</label>
+            <div class="inline-row">
+              <input type="password" id="s-cloud-key" placeholder="${settings.cloud_api_key_set ? "••••••••" : "sk-..."}">
+              ${settings.cloud_api_key_set ? `<button class="btn" id="s-clear-key">Clear</button>` : ""}
+            </div>
+          </div>
+          <button class="btn primary" id="s-save">Save Settings</button>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Custom App Exclusion Rule</div>
+          <div class="inline-row">
+            <input type="text" id="s-app-exe" placeholder="e.g. bankapp.exe">
+            <select id="s-app-mode" style="width:96px;"><option value="off">Off</option><option value="ask">Ask</option><option value="on">On</option></select>
+            <button class="btn" id="s-app-add">Set</button>
+          </div>
+          ${rules.length ? `<div style="margin-top:8px;">${rules.map((r) => `<div class="kv-row"><span class="mono">${esc(r.process_name)}</span><span class="kv-val">${esc(r.mode)}</span></div>`).join("")}</div>` : ""}
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Plain Activity Log (No Raw Text)</div>
+          <div class="muted mono" style="font-size:10.5px;margin-bottom:6px;">Vault: ${esc(settings.vault_path)}</div>
+          ${activity.length === 0 ? `<div class="muted" style="font-size:12px;">No events logged yet.</div>` :
+            activity.slice(0, 12).map((a) => `<div class="kv-row"><span class="mono">${esc(a.action)}</span><span class="kv-val">${esc(a.route)} · ${a.bytes_count}B</span></div>`).join("")}
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Data</div>
+          <button class="btn danger" id="s-delete-all">${deleteConfirm ? "Confirm: Wipe Everything" : "Delete All Data"}</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("s-probe").onclick = async () => {
+      await rpc("settings.update", { ollama_url: document.getElementById("s-ollama-url").value });
+      const res = await rpc("ai.probe_local");
+      appState = res.state;
+      showNotice(res.reachable ? `Found ${res.models.length} model(s)` : "Ollama unreachable on loopback", !res.reachable);
+      renderSettingsTab();
+    };
+    document.getElementById("s-save").onclick = async () => {
+      try {
+        await rpc("settings.update", {
+          ollama_url: document.getElementById("s-ollama-url").value,
+          ollama_model: document.getElementById("s-ollama-model").value,
+          cloud_provider: document.getElementById("s-cloud-provider").value,
+          cloud_base_url: document.getElementById("s-cloud-url").value,
+          cloud_model: document.getElementById("s-cloud-model").value,
+          cloud_api_key: document.getElementById("s-cloud-key").value || null,
+        });
+        appState = await rpc("control.get_state");
+        showNotice("Settings saved.");
+        renderSettingsTab();
+      } catch (err) {
+        showNotice(err.message, true);
+      }
+    };
+    const clearKey = document.getElementById("s-clear-key");
+    if (clearKey) clearKey.onclick = async () => {
+      await rpc("settings.update", { clear_cloud_api_key: true });
+      showNotice("API key cleared.");
+      renderSettingsTab();
+    };
+    document.getElementById("s-app-add").onclick = async () => {
+      const exe = document.getElementById("s-app-exe").value.trim();
+      if (!exe) return;
+      await rpc("control.set_app_rule", { process_name: exe, mode: document.getElementById("s-app-mode").value });
+      renderSettingsTab();
+    };
+    document.getElementById("s-delete-all").onclick = async () => {
+      if (!deleteConfirm) { deleteConfirm = true; renderSettingsTab(); return; }
+      await rpc("data.delete_all");
+      deleteConfirm = false;
+      appState = await rpc("control.get_state");
+      showNotice("All local data wiped.");
+      renderSettingsTab();
+    };
+  }
+
+  /* ===================== QUICK PILL ===================== */
+  function renderPill() {
+    const root = document.getElementById("root");
+    root.innerHTML = `
+      <div class="titlebar" id="drag-bar">
+        <div class="status-pill"><span class="dot"></span><span>Quick Pill</span></div>
+        <button class="icon-btn" id="p-close">Esc</button>
+      </div>
+      <div class="scroll" style="gap:8px;">
+        <div class="inline-row">
+          <input type="text" id="p-input" placeholder="Ask, summarize, rewrite, or explain clipboard...">
+          <button class="btn primary" id="p-go">Run</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip" data-mode="bullets">Summarize</button>
+          <button class="chip" data-mode="rewrite">Rewrite</button>
+          <button class="chip" data-mode="explain">Explain</button>
+          <button class="chip" id="p-chat">Open Chat</button>
+        </div>
+        <div class="card msg-body hidden" id="p-out" style="max-height:110px;overflow-y:auto;user-select:text;"></div>
+      </div>
+    `;
+    document.getElementById("drag-bar").onmousedown = (e) => { if (!e.target.closest("button")) hostCmd("drag_window"); };
+    document.getElementById("p-close").onclick = () => hostCmd("hide_window");
+    document.getElementById("p-chat").onclick = () => hostCmd("open_chat", { tab: "chat" });
+    const inp = document.getElementById("p-input");
+    const out = document.getElementById("p-out");
+
+    async function run(qMode) {
+      out.classList.remove("hidden");
+      out.textContent = "Working…";
+      try {
+        const res = await rpc("ai.ask_quick", { prompt: inp.value.trim() || "Summarize clipboard", mode: qMode });
+        out.innerHTML = safeMd(res.text);
+      } catch (err) {
+        out.textContent = err.message;
+      }
+    }
+    document.getElementById("p-go").onclick = () => run("ask");
+    root.querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => run(b.dataset.mode); });
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") run("ask");
+      if (e.key === "Escape") hostCmd("hide_window");
+    };
+    inp.focus();
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && (mode === "control" || mode === "pill")) hostCmd("hide_window");
+    if (mode === "chat" && e.ctrlKey) {
+      if (e.key === "1") { activeTab = "chat"; renderChatShell(); }
+      else if (e.key === "2") { activeTab = "summaries"; renderChatShell(); }
+      else if (e.key === "3") { activeTab = "stats"; renderChatShell(); }
+    }
+  });
+
+  if (mode === "chat") renderChatShell();
+  else if (mode === "pill") renderPill();
+  else renderControl();
+})();
+</script>
+</body>
+</html>

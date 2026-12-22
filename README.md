@@ -42,10 +42,11 @@ Push a version tag (for example `v0.1.0`) or manually run the **Release** workfl
 
 ## Status
 
-Currently in **Phase 0 — Freeze & Skeleton**:
+Currently in **v0.2 — Functional Portable Build**:
 - [x] Unified architecture & design-critic review complete
-- [x] 5-crate Rust workspace + `wi-privacy` engine + schemas + MSIX manifest + CI skeleton
-- [ ] Phase 1: Win32 daemon loop, SQLite3MC + DPAPI keystore, WinUI 3 Control Center & Settings
-- [ ] Phase 2: Out-of-proc `IExplorerCommand` + Quick Pill UIA integration
-- [ ] Phase 3: Lazy `wi-infer` (`llama.cpp` sidecar) + BYOK cloud + Chat Center
+- [x] 5-crate Rust workspace + `wi-privacy` engine + schemas + MSIX manifest + dual-OS CI/Release
+- [x] Double-click standalone Windows 11 desktop app (`Control Center`, `Chat Center` with `Chat / Summaries / Stats / Settings`, `Quick Pill`, system tray, global hotkeys, silent secret-scrubbed clipboard actions, offline Tier 0 transforms, file summarization, loopback Ollama & opt-in BYOK cloud)
+- [ ] Phase 1b: Replace `FileStore` with whole-DB SQLite3MC + DPAPI keystore
+- [ ] Phase 2: Packaged out-of-proc `IExplorerCommand` shell menu + UIA selection capture
+- [ ] Phase 3: Managed lazy `wi-infer.exe` (`llama.cpp` sidecar)
 - [ ] Phase 4: Profiling, Azure Trusted Signing, full MSIX QA matrix

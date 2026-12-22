@@ -94,7 +94,7 @@ pub fn passes_luhn(raw: &str) -> bool {
             }
         })
         .sum();
-    sum % 10 == 0
+    sum.is_multiple_of(10)
 }
 
 /// Shannon entropy in bits per character.

@@ -1,8 +1,12 @@
-//! Storage trait, honest reading-time calculation, and pure-Rust MemoryStore for Phase 0 tests.
+//! Storage trait, honest reading-time calculation, and pure-Rust MemoryStore.
 
 use std::collections::HashMap;
 use thiserror::Error;
-use wi_protocol::{StatsSnapshot, SummaryKind, SummaryRecord};
+use wi_protocol::{ActivityEntry, ChatMessage, StatsSnapshot, SummaryKind, SummaryRecord};
+
+const MAX_CHAT_MESSAGES: usize = 200;
+const MAX_ACTIVITY_ENTRIES: usize = 200;
+const MAX_LATENCY_SAMPLES: usize = 256;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
@@ -23,14 +27,20 @@ pub fn estimate_reading_time_saved_sec(words_input: u32, words_output: u32) -> u
     seconds.min(180)
 }
 
-/// Abstract vault contract implemented by `MemoryStore` (Phase 0) and `Sqlite3McStore` (Phase 1).
+/// Abstract vault contract implemented by `MemoryStore`, `FileStore`, and future `Sqlite3McStore`.
 pub trait VaultStore: Send + Sync {
     fn put_summary(&mut self, summary: SummaryRecord) -> Result<(), StoreError>;
     fn list_summaries(&self, kind: Option<SummaryKind>) -> Result<Vec<SummaryRecord>, StoreError>;
+    fn delete_summary(&mut self, id: &str) -> Result<(), StoreError>;
     fn mark_summary_opened(&mut self, id: &str, now_unix: i64)
         -> Result<SummaryRecord, StoreError>;
     fn mark_summary_copied(&mut self, id: &str, now_unix: i64)
         -> Result<SummaryRecord, StoreError>;
+    fn append_chat(&mut self, msg: ChatMessage) -> Result<(), StoreError>;
+    fn list_chat(&self) -> Result<Vec<ChatMessage>, StoreError>;
+    fn clear_chat(&mut self) -> Result<(), StoreError>;
+    fn log_activity(&mut self, entry: ActivityEntry) -> Result<(), StoreError>;
+    fn list_activity(&self) -> Result<Vec<ActivityEntry>, StoreError>;
     fn record_request(
         &mut self,
         is_cloud: bool,
@@ -40,11 +50,14 @@ pub trait VaultStore: Send + Sync {
     ) -> Result<(), StoreError>;
     fn stats_snapshot(&self) -> Result<StatsSnapshot, StoreError>;
     fn reset_stats(&mut self) -> Result<(), StoreError>;
+    fn delete_all_data(&mut self) -> Result<(), StoreError>;
 }
 
 #[derive(Debug, Default)]
 pub struct MemoryStore {
     summaries: HashMap<String, SummaryRecord>,
+    chat: Vec<ChatMessage>,
+    activity: Vec<ActivityEntry>,
     latencies: Vec<u32>,
     stats: StatsSnapshot,
 }
@@ -74,11 +87,18 @@ impl VaultStore for MemoryStore {
         let mut items: Vec<SummaryRecord> = self
             .summaries
             .values()
-            .filter(|s| kind.map_or(true, |k| s.kind == k))
+            .filter(|s| kind.is_none_or(|k| s.kind == k))
             .cloned()
             .collect();
         items.sort_by_key(|a| std::cmp::Reverse(a.generated_at_unix));
         Ok(items)
+    }
+
+    fn delete_summary(&mut self, id: &str) -> Result<(), StoreError> {
+        if self.summaries.remove(id).is_none() {
+            return Err(StoreError::SummaryNotFound(id.to_owned()));
+        }
+        Ok(())
     }
 
     fn mark_summary_opened(
@@ -123,6 +143,39 @@ impl VaultStore for MemoryStore {
         Ok(rec.clone())
     }
 
+    fn append_chat(&mut self, msg: ChatMessage) -> Result<(), StoreError> {
+        self.chat.push(msg);
+        if self.chat.len() > MAX_CHAT_MESSAGES {
+            let overflow = self.chat.len() - MAX_CHAT_MESSAGES;
+            self.chat.drain(0..overflow);
+        }
+        Ok(())
+    }
+
+    fn list_chat(&self) -> Result<Vec<ChatMessage>, StoreError> {
+        Ok(self.chat.clone())
+    }
+
+    fn clear_chat(&mut self) -> Result<(), StoreError> {
+        self.chat.clear();
+        Ok(())
+    }
+
+    fn log_activity(&mut self, entry: ActivityEntry) -> Result<(), StoreError> {
+        self.activity.push(entry);
+        if self.activity.len() > MAX_ACTIVITY_ENTRIES {
+            let overflow = self.activity.len() - MAX_ACTIVITY_ENTRIES;
+            self.activity.drain(0..overflow);
+        }
+        Ok(())
+    }
+
+    fn list_activity(&self) -> Result<Vec<ActivityEntry>, StoreError> {
+        let mut out = self.activity.clone();
+        out.reverse();
+        Ok(out)
+    }
+
     fn record_request(
         &mut self,
         is_cloud: bool,
@@ -138,6 +191,10 @@ impl VaultStore for MemoryStore {
         self.stats.tokens_in += tokens_in;
         self.stats.tokens_out += tokens_out;
         self.latencies.push(latency_ms);
+        if self.latencies.len() > MAX_LATENCY_SAMPLES {
+            let overflow = self.latencies.len() - MAX_LATENCY_SAMPLES;
+            self.latencies.drain(0..overflow);
+        }
         self.stats.median_latency_ms = self.median_latency();
         Ok(())
     }
@@ -149,6 +206,15 @@ impl VaultStore for MemoryStore {
     fn reset_stats(&mut self) -> Result<(), StoreError> {
         self.stats = StatsSnapshot::default();
         self.latencies.clear();
+        Ok(())
+    }
+
+    fn delete_all_data(&mut self) -> Result<(), StoreError> {
+        self.summaries.clear();
+        self.chat.clear();
+        self.activity.clear();
+        self.latencies.clear();
+        self.stats = StatsSnapshot::default();
         Ok(())
     }
 }
