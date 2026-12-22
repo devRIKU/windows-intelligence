@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Headless Windows Intelligence daemon skeleton (Phase 0)."
+description = "Windows Intelligence desktop application and daemon."
 
 [lints]
 workspace = true
@@ -21,3 +21,12 @@ wi-ai.workspace = true
 wi-privacy.workspace = true
 wi-protocol.workspace = true
 wi-store.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+arboard = "3"
+global-hotkey = "0.11"
+rfd = "0.18"
+tao = "0.38"
+tray-icon = { version = "0.28", default-features = false }
+window-vibrancy = "0.8"
+wry = { version = "0.58", default-features = false }

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "ControlCenterState",
-  "description": "Complete payload driving the minimalist `360 x ~400` Control Center flyout.",
+  "description": "Complete payload driving the minimalist `380 x ~520` Control Center flyout.",
   "type": "object",
   "required": [
     "compute",
