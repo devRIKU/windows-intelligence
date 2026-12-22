@@ -32,6 +32,14 @@ cargo test --workspace
 cargo run -p wi-protocol --bin export-schemas
 ```
 
+## Releases
+
+Push a version tag (for example `v0.1.0`) or manually run the **Release** workflow (`workflow_dispatch`) to build and publish native Windows release executables to GitHub Releases:
+
+- `wi-daemon-x86_64-pc-windows-msvc.exe` (built on `windows-latest`)
+- `wi-daemon-aarch64-pc-windows-msvc.exe` (built on `windows-11-arm`)
+- `SHA256SUMS.txt`
+
 ## Status
 
 Currently in **Phase 0 — Freeze & Skeleton**:
