@@ -181,10 +181,10 @@ pub fn run(start_hidden: bool, initial_file: Option<String>) {
 
     // Register global hotkeys (conflict-checked, reported cleanly in Control Center).
     let hk_manager = GlobalHotKeyManager::new().ok();
-    let hk_pill = HotKey::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::Space);
-    let hk_control = HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyI);
-    let hk_chat = HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyC);
-    let hk_pause = HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyP);
+    let hk_pill = HotKey::new(Some(Modifiers::META | Modifiers::ALT), Code::Space);
+    let hk_control = HotKey::new(Some(Modifiers::META | Modifiers::SHIFT), Code::KeyI);
+    let hk_chat = HotKey::new(Some(Modifiers::META | Modifiers::SHIFT), Code::KeyC);
+    let hk_pause = HotKey::new(Some(Modifiers::META | Modifiers::SHIFT), Code::KeyP);
     let mut conflicts = Vec::new();
     if let Some(mgr) = &hk_manager {
         for (label, hk) in [
@@ -304,9 +304,9 @@ pub fn run(start_hidden: bool, initial_file: Option<String>) {
     }));
 
     let menu_proxy = proxy.clone();
-    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         let _ = menu_proxy.send_event(UserEvent::MenuAction(event.id.0));
-    }));
+    })));
 
     let hk_proxy = proxy.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
