@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/wi-protocol",
+    "crates/wi-privacy",
+    "crates/wi-store",
+    "crates/wi-ai",
+    "crates/wi-daemon",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = "0.8"
+thiserror = "2"
+regex = "1"
+blake3 = "1"
+wi-protocol = { path = "crates/wi-protocol" }
+wi-privacy = { path = "crates/wi-privacy" }
+wi-store = { path = "crates/wi-store" }
+wi-ai = { path = "crates/wi-ai" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = "warn"

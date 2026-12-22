@@ -1,0 +1,15 @@
+[package]
+name = "wi-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Encrypted SQLite3MC + FTS5 vault schema, honest 8-counter stats, and in-memory test store."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+wi-protocol.workspace = true

@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HotkeyBinding",
+  "type": "object",
+  "required": [
+    "action",
+    "chord",
+    "global",
+    "note"
+  ],
+  "properties": {
+    "action": {
+      "$ref": "#/definitions/HotkeyAction"
+    },
+    "chord": {
+      "type": "string"
+    },
+    "global": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "HotkeyAction": {
+      "type": "string",
+      "enum": [
+        "quick_pill",
+        "control_center",
+        "chat_center",
+        "panic_pause",
+        "tab_chat",
+        "tab_summaries",
+        "tab_stats"
+      ]
+    }
+  }
+}

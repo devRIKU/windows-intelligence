@@ -1,0 +1,15 @@
+[package]
+name = "wi-privacy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Pure-Rust privacy policy gate, secret detector/redactor, kill switch, and output sanitizer."
+
+[lints]
+workspace = true
+
+[dependencies]
+regex.workspace = true
+serde.workspace = true
+wi-protocol.workspace = true

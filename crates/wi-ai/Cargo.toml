@@ -1,0 +1,17 @@
+[package]
+name = "wi-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Tier 0 deterministic classifier, SlmBackend trait (llama.cpp sidecar first), and cloud egress guard."
+
+[lints]
+workspace = true
+
+[dependencies]
+blake3.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+wi-privacy.workspace = true
+wi-protocol.workspace = true

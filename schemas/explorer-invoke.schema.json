@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ExplorerInvokeParams",
+  "type": "object",
+  "required": [
+    "paths",
+    "verb"
+  ],
+  "properties": {
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verb": {
+      "$ref": "#/definitions/ExplorerVerb"
+    }
+  },
+  "definitions": {
+    "ExplorerVerb": {
+      "description": "Maximum 4 safe File Explorer context-menu verbs for v1.",
+      "type": "string",
+      "enum": [
+        "summarize",
+        "redact_and_copy",
+        "ask_in_chat",
+        "summarize_selected"
+      ]
+    }
+  }
+}
